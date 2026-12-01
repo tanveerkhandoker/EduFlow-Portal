@@ -1,58 +1,72 @@
 <?php
-session_start();
-
-// If already logged in, go directly to dashboard
-if (isset($_SESSION['user'])) {
-    header("Location: dashboard.php");
-    exit();
-}
-
-$error = "";
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim(htmlspecialchars($_POST['username']));
-    $role = htmlspecialchars($_POST['role']);
-
-    if (!empty($username)) {
-        $_SESSION['user'] = $username;
-        $_SESSION['role'] = $role;
-        $_SESSION['login_time'] = date("h:i A");
-        header("Location: dashboard.php");
-        exit();
-    } else {
-        $error = "Please enter your name to start a session.";
-    }
-}
+require_once 'config/db.php';
+$courses = $pdo->query("SELECT * FROM courses ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>EduFlow Portal - Login</title>
+    <title>EduFlow University Portal | Academic & Course System</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="login-wrapper">
-        <div class="login-card">
-            <h2>EduFlow Portal</h2>
-            <p>Sign in to start your PHP Session</p>
 
-            <?php if ($error): ?>
-                <div class="alert alert-danger"><?php echo $error; ?></div>
-            <?php endif; ?>
-
-            <form method="POST" action="index.php">
-                <label>Your Name</label>
-                <input type="text" name="username" placeholder="e.g., Tanveer" required>
-
-                <label>Select Role</label>
-                <select name="role">
-                    <option value="Course Instructor">Course Instructor</option>
-                    <option value="Student Representative">Student Representative</option>
-                </select>
-
-                <button type="submit" class="btn" style="width:100%;">Start Session & Enter</button>
-            </form>
-        </div>
+<div class="top-strip">
+    <div>Welcome to EduFlow Academic Portal — Department of Computer Science & Engineering</div>
+    <div>
+        <a href="login.php?role=student">Student Portal</a>
+        <a href="login.php?role=teacher">Teacher Portal</a>
+        <a href="login.php?role=admin">Admin Panel</a>
     </div>
+</div>
+
+<header class="uni-header">
+    <div class="uni-brand">
+        <h1>EDUFLOW UNIVERSITY</h1>
+        <p>Excellence in Higher Education & Web Engineering</p>
+    </div>
+    <nav class="uni-nav">
+        <a href="index.php">Home</a>
+        <a href="#programs">Academic Courses</a>
+        <a href="dashboard.php">OOP & AJAX Lab</a>
+        <a href="security_lab.php">Security Lab</a>
+        <a href="register.php">Register (SMTP OTP)</a>
+        <a href="login.php?role=student" class="portal-pill">Portal Login</a>
+    </nav>
+</header>
+
+<section class="hero">
+    <h2>Empowering Students, Faculty & Administration</h2>
+    <p>Access live academic courses, download faculty lecture materials, and manage university curricula through dedicated Student, Teacher, and Admin portals.</p>
+    <div class="portal-buttons">
+        <a href="login.php?role=student" class="btn btn-gold">Student Login & Course Registration</a>
+        <a href="login.php?role=teacher" class="btn">Teacher Login (Upload Materials)</a>
+        <a href="login.php?role=admin" class="btn">Admin Panel Login</a>
+    </div>
+</section>
+
+<div class="container" id="programs">
+    <h2 class="section-title">Offered Academic Courses (Live from SQL Database)</h2>
+    <div class="grid-3">
+        <?php foreach ($courses as $course): ?>
+            <div class="card">
+                <span style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:4px; font-size:12px; font-weight:bold;">
+                    <?php echo htmlspecialchars($course['course_code']); ?> • <?php echo $course['credits']; ?> Credits
+                </span>
+                <h3 style="margin-top:10px;"><?php echo htmlspecialchars($course['course_title']); ?></h3>
+                <p style="font-size:14px; color:#475569; margin-bottom:12px;">
+                    Department: <b><?php echo htmlspecialchars($course['department']); ?></b><br>
+                    Instructor: <?php echo htmlspecialchars($course['instructor_name']); ?>
+                </p>
+                <a href="login.php?role=student" class="btn btn-sm">Enroll via Student Portal</a>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</div>
+
+<footer>
+    © <?php echo date("Y"); ?> EduFlow University Portal — Web Programming Course Project (CSEC-422)
+</footer>
+
 </body>
 </html>
