@@ -4,11 +4,9 @@ $isNewDb = !file_exists($dbFile);
 
 try {
     $pdo = new PDO("sqlite:" . $dbFile);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->exec("PRAGMA foreign_keys = ON;");
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);$pdo->exec("PRAGMA foreign_keys = ON;");
 
-    if ($isNewDb) {
-        $pdo->exec("
+    if ($isNewDb) {$pdo->exec("
             CREATE TABLE users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_code TEXT NOT NULL UNIQUE,
@@ -43,6 +41,10 @@ try {
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 student_id INTEGER NOT NULL,
                 course_id INTEGER NOT NULL,
+                fee_amount INTEGER DEFAULT 0,
+                payment_method TEXT DEFAULT 'bKash',
+                transaction_id TEXT DEFAULT '',
+                payment_status TEXT DEFAULT 'Paid',
                 enrolled_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(student_id, course_id),
                 FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -63,6 +65,14 @@ try {
             (1, 'Lecture 01: PHP OOP & Sessions', 'Complete slides and code examples for Constructors, Destructors, and Session handling.', 'Md. Harun-Ar-Rashid'),
             (1, 'Lab Sheet: SMTP Mail & AJAX', 'Configuring SMTP TLS sockets in PHP for OTP verification.', 'Md. Harun-Ar-Rashid');
         ");
+    } else {
+        // Auto-add payment columns to existing eduflow.sqlite if missing
+        $cols =$pdo->query("PRAGMA table_info(enrollments)")->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!in_array('fee_amount', $cols)) {$pdo->exec("ALTER TABLE enrollments ADD COLUMN fee_amount INTEGER DEFAULT 9000;");
+            $pdo->exec("ALTER TABLE enrollments ADD COLUMN payment_method TEXT DEFAULT 'bKash';");
+            $pdo->exec("ALTER TABLE enrollments ADD COLUMN transaction_id TEXT DEFAULT 'TXN-INIT01';");
+            $pdo->exec("ALTER TABLE enrollments ADD COLUMN payment_status TEXT DEFAULT 'Paid';");
+        }
     }
 } catch (PDOException $e) {
     die("Database Error: " . $e->getMessage());

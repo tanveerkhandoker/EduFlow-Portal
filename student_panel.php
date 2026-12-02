@@ -9,21 +9,38 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
 
 $studentId = $_SESSION['user_id'];
 $msg = "";
+$error = "";
+$perCreditFee = 3000; // 3,000 BDT per credit
 
 if (isset($_POST['choose_course'])) {
     $courseId = $_POST['course_id'];
+    $paymentMethod = trim($_POST['payment_method']);
+    $transactionId = strtoupper(trim($_POST['transaction_id']));
+
+    // Fetch credits to calculate exact course fee
+    $cStmt = $pdo->prepare("SELECT credits FROM courses WHERE id = ?");
+    $cStmt->execute([$courseId]);
+    $courseData = $cStmt->fetch(PDO::FETCH_ASSOC);
+    $feeAmount = ($courseData ? $courseData['credits'] : 3) * $perCreditFee;
+
     try {
-        $stmt = $pdo->prepare("INSERT INTO enrollments (student_id, course_id) VALUES (?, ?)");
-        $stmt->execute([$studentId, $courseId]);
-        $msg = "Successfully enrolled in the selected course!";
+        $stmt = $pdo->prepare("INSERT INTO enrollments (student_id, course_id, fee_amount, payment_method, transaction_id, payment_status) VALUES (?, ?, ?, ?, ?, 'Paid')");
+        $stmt->execute([$studentId, $courseId, $feeAmount, $paymentMethod, $transactionId]);
+        $msg = "Payment of {$feeAmount} BDT via {$paymentMethod} successful! Course enrolled.";
     } catch (PDOException $e) {
-        $msg = "You are already enrolled in this course.";
+        $error = "You are already enrolled in this course.";
     }
 }
 
 $allCourses = $pdo->query("SELECT * FROM courses")->fetchAll(PDO::FETCH_ASSOC);
 
-$myStmt = $pdo->prepare("SELECT c.* FROM courses c JOIN enrollments e ON c.id = e.course_id WHERE e.student_id = ?");
+$myStmt = $pdo->prepare("
+    SELECT c.*, e.id AS enrollment_id, e.fee_amount, e.payment_method, e.transaction_id, e.payment_status 
+    FROM courses c 
+    JOIN enrollments e ON c.id = e.course_id 
+    WHERE e.student_id = ? 
+    ORDER BY e.id DESC
+");
 $myStmt->execute([$studentId]);
 $myCourses = $myStmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -54,44 +71,73 @@ $myMaterials = $matStmt->fetchAll(PDO::FETCH_ASSOC);
 
 <div class="container">
     <?php if ($msg): ?>
-        <div class="alert alert-success"><?php echo $msg; ?></div>
+        <div class="alert alert-success"><?php echo htmlspecialchars($msg); ?></div>
+    <?php endif; ?>
+    <?php if ($error): ?>
+        <div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div>
     <?php endif; ?>
 
     <div class="grid-2">
+        <!-- Course Registration & Tuition Payment -->
         <div class="card">
-            <h3>Choose / Register New Course</h3>
+            <h3>Course Registration & Fee Payment</h3>
+            <p style="font-size:13px; color:#64748b; margin-bottom:12px;">Tuition Rate: <b>3,000 BDT / Credit</b></p>
             <form method="POST" action="student_panel.php">
-                <label>Available University Courses</label>
+                <label>Select Course</label>
                 <select name="course_id" required>
                     <?php foreach ($allCourses as $c): ?>
+                        <?php $fee = $c['credits'] * $perCreditFee; ?>
                         <option value="<?php echo $c['id']; ?>">
-                            <?php echo htmlspecialchars($c['course_code'] . " — " . $c['course_title'] . " (" . $c['credits'] . " Credits)"); ?>
+                            <?php echo htmlspecialchars($c['course_code'] . " — " . $c['course_title'] . " (" . $c['credits'] . " Cr • " . number_format($fee) . " BDT)"); ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" name="choose_course" class="btn btn-gold">Enroll in Course</button>
+
+                <label>Payment Method</label>
+                <select name="payment_method" required>
+                    <option value="bKash">bKash Mobile Banking</option>
+                    <option value="Nagad">Nagad Mobile Banking</option>
+                    <option value="Rocket">Rocket (DBBL)</option>
+                    <option value="Visa / MasterCard">Visa / MasterCard</option>
+                </select>
+
+                <label>Transaction ID (TrxID)</label>
+                <input type="text" name="transaction_id" placeholder="e.g., TXN9A8B7C6" required>
+
+                <button type="submit" name="choose_course" class="btn btn-gold" style="width:100%;">Pay Fee & Enroll Course</button>
             </form>
         </div>
 
+        <!-- Enrolled Courses & Printable Invoices -->
         <div class="card">
-            <h3>My Enrolled Courses</h3>
+            <h3>My Enrolled Courses & Payment Invoices</h3>
             <?php if (empty($myCourses)): ?>
-                <p style="font-size:14px; color:#64748b;">You haven't chosen any courses yet. Select one on the left!</p>
+                <p style="font-size:14px; color:#64748b;">No courses enrolled yet. Complete payment on the left to enroll.</p>
             <?php else: ?>
                 <table>
                     <thead>
                         <tr>
-                            <th>Code</th>
-                            <th>Course Title</th>
-                            <th>Instructor</th>
+                            <th>Course</th>
+                            <th>Fee & Method</th>
+                            <th>Invoice</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($myCourses as $mc): ?>
                             <tr>
-                                <td><b><?php echo htmlspecialchars($mc['course_code']); ?></b></td>
-                                <td><?php echo htmlspecialchars($mc['course_title']); ?></td>
-                                <td><?php echo htmlspecialchars($mc['instructor_name']); ?></td>
+                                <td>
+                                    <b><?php echo htmlspecialchars($mc['course_code']); ?></b><br>
+                                    <small><?php echo htmlspecialchars($mc['course_title']); ?></small>
+                                </td>
+                                <td>
+                                    <b><?php echo number_format($mc['fee_amount']); ?> BDT</b><br>
+                                    <small style="color:#16a34a; font-weight:bold;">
+                                        <?php echo htmlspecialchars($mc['payment_status'] . " (" . $mc['payment_method'] . ")"); ?>
+                                    </small>
+                                </td>
+                                <td>
+                                    <a href="invoice.php?id=<?php echo $mc['enrollment_id']; ?>" target="_blank" class="btn btn-sm">Print Invoice</a>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -100,6 +146,7 @@ $myMaterials = $matStmt->fetchAll(PDO::FETCH_ASSOC);
         </div>
     </div>
 
+    <!-- Study Materials -->
     <div class="card">
         <h3>Lecture Notes & Study Materials (For Your Enrolled Courses)</h3>
         <?php if (empty($myMaterials)): ?>
