@@ -101,7 +101,6 @@
     white-space: nowrap;
 }
 
-/* Keep all quick links + MYEU ERP button on one single horizontal line */
 .eu-quick-links {
     display: flex;
     align-items: center;
@@ -184,7 +183,6 @@
     color: #0b4499;
 }
 
-/* Deep Navy Dropdown & Mega-Menu Styling (Matches Reference) */
 .eu-dropdown {
     display: none;
     position: absolute;
@@ -241,7 +239,59 @@
 }
 
 /* =========================================================
-   MOBILE VIEW (<= 992px — Preserves Working Phone Layout)
+   SMOOTH SINGLE-TRACK NOTICE TICKER (Desktop & Mobile)
+   ========================================================= */
+.eu-notice-strip {
+    background: #06285c;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    padding: 10px 24px;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13.5px;
+}
+
+.eu-notice-badge {
+    color: #facc15;
+    font-weight: 800;
+    white-space: nowrap;
+    padding-right: 14px;
+    flex-shrink: 0;
+    z-index: 2;
+    background: #06285c;
+}
+
+.eu-notice-track {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    position: relative;
+}
+
+.eu-notice-scroll {
+    display: inline-block;
+    white-space: nowrap;
+    padding-left: 100%;
+    will-change: transform;
+    animation: euTickerGlide 24s linear infinite;
+}
+
+.eu-notice-strip:hover .eu-notice-scroll {
+    animation-play-state: paused;
+}
+
+@keyframes euTickerGlide {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-100%, 0, 0);
+    }
+}
+
+/* =========================================================
+   MOBILE VIEW (<= 992px)
    ========================================================= */
 @media (max-width: 992px) {
     html, body {
@@ -435,6 +485,11 @@
         padding: 8px 4px !important;
         font-size: 13px !important;
         color: #1e293b !important;
+    }
+
+    .eu-notice-strip {
+        padding: 8px 12px;
+        font-size: 12.5px;
     }
 
     .hero-slider,

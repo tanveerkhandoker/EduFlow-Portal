@@ -9,8 +9,10 @@ $materials = $pdo->query("SELECT m.*, c.course_code FROM materials m JOIN course
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EduFlow University | Academic & MyEU ERP Portal</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="assets/css/mobile.css?v=10">
 </head>
 <body>
 
@@ -55,15 +57,17 @@ $materials = $pdo->query("SELECT m.*, c.course_code FROM materials m JOIN course
     </div>
 </section>
 
-<!-- 4. RUNNING NOTICE MARQUEE BAR -->
-<div class="uu-ticker">
-    <span class="uu-ticker-icon">🔔 NOTICE:</span>
-    <marquee behavior="scroll" direction="left">
-        EduFlow University Admissions Open Spring 2027 | Up to 100% Scholarship Available | Programs: CSE, EEE, Civil, BBA, English, Law & Architecture | Online Course Registration & Tuition Fee Invoice Portal (MyEU ERP) is now LIVE!
-    </marquee>
+<!-- 4. RUNNING NOTICE BAR -->
+<div class="eu-notice-strip">
+    <span class="eu-notice-badge">🔔 NOTICE:</span>
+    <div class="eu-notice-track">
+        <div class="eu-notice-scroll">
+            📢 EduFlow University Admissions Open Spring 2027 | Up to 100% Scholarship Available | Programs: CSE, EEE, Civil, BBA, English, Law & Architecture | Online Course Registration & Tuition Fee Invoice Portal (MyEU ERP) is now LIVE!
+        </div>
+    </div>
 </div>
 
-<!-- 5. ABOUT EDUFLOW UNIVERSITY + STATS + YOUR CUSTOM CAMPUS BUILDING PHOTO -->
+<!-- 5. ABOUT EDUFLOW UNIVERSITY + STATS + CAMPUS PHOTO -->
 <section class="uu-section" id="about">
     <div class="uu-about-grid">
         <div class="uu-about-text">
@@ -98,7 +102,7 @@ $materials = $pdo->query("SELECT m.*, c.course_code FROM materials m JOIN course
     </div>
 </section>
 
-<!-- 6. LATEST NEWS & ACADEMIC HIGHLIGHTS (3-COLUMN CARDS WITH YOUR PHOTOS) -->
+<!-- 6. LATEST NEWS & ACADEMIC HIGHLIGHTS -->
 <section class="uu-section uu-bg-light" id="news">
     <h2 class="uu-heading">Latest News</h2>
     <div class="uu-news-grid">

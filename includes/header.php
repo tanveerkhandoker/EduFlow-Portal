@@ -1,8 +1,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="style.css?v=7">
-<link rel="stylesheet" href="assets/css/mobile.css?v=7">
+<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="assets/css/mobile.css?v=10">
 
-<!-- MOBILE-ONLY TOP ROYAL BLUE UTILITY STRIP (Matches Mobile Reference) -->
+<!-- MOBILE-ONLY TOP ROYAL BLUE UTILITY STRIP -->
 <div class="eu-mobile-utility">
     <div class="eu-m-hotline">
         📞 Hunting Number: 096 40 EDUFLOW (338356)
@@ -61,7 +61,6 @@
 
 <!-- 2. MAIN NAVIGATION BAR (Horizontal on Desktop | Collapsible Drawer on Mobile) -->
 <nav class="eu-navbar">
-    <!-- Mobile Search Inside Drawer -->
     <form class="eu-mobile-drawer-search" action="portal_info.php" method="GET">
         <input type="text" name="q" placeholder="Search departments, offices, programs...">
         <button type="submit">🔍</button>
@@ -70,7 +69,6 @@
     <ul class="eu-nav-list">
         <li class="eu-nav-item"><a href="index.php">HOME</a></li>
 
-        <!-- ABOUT -->
         <li class="eu-nav-item">
             <a href="about.php">ABOUT ▾</a>
             <div class="eu-dropdown">
@@ -84,7 +82,6 @@
             </div>
         </li>
 
-        <!-- ACADEMIC -->
         <li class="eu-nav-item">
             <a href="cse.php">ACADEMIC ▾</a>
             <div class="eu-dropdown">
@@ -97,7 +94,6 @@
             </div>
         </li>
 
-        <!-- DEPARTMENT -->
         <li class="eu-nav-item has-mega">
             <a href="cse.php">DEPARTMENT ▾</a>
             <div class="eu-mega-dropdown">
@@ -119,7 +115,6 @@
             </div>
         </li>
 
-        <!-- ADMISSION -->
         <li class="eu-nav-item">
             <a href="register.php">ADMISSION ▾</a>
             <div class="eu-dropdown">
@@ -132,7 +127,6 @@
             </div>
         </li>
 
-        <!-- ADMINISTRATION -->
         <li class="eu-nav-item has-mega">
             <a href="it_office.php">ADMINISTRATION ▾</a>
             <div class="eu-mega-dropdown">
@@ -160,7 +154,6 @@
             </div>
         </li>
 
-        <!-- TEACHERS -->
         <li class="eu-nav-item">
             <a href="login.php?role=teacher">TEACHERS ▾</a>
             <div class="eu-dropdown">
@@ -172,7 +165,6 @@
 
         <li class="eu-nav-item"><a href="portal_info.php?topic=sustainability">SUSTAINABILITY</a></li>
 
-        <!-- JOURNAL & PUBLICATION -->
         <li class="eu-nav-item">
             <a href="portal_info.php?topic=journal">JOURNAL & PUBLICATION ▾</a>
             <div class="eu-dropdown">
@@ -181,7 +173,6 @@
             </div>
         </li>
 
-        <!-- ALUMNI -->
         <li class="eu-nav-item">
             <a href="portal_info.php?topic=alumni">ALUMNI ▾</a>
             <div class="eu-dropdown">
@@ -190,7 +181,6 @@
             </div>
         </li>
 
-        <!-- CAREER -->
         <li class="eu-nav-item">
             <a href="portal_info.php?topic=career">CAREER ▾</a>
             <div class="eu-dropdown">
@@ -199,7 +189,6 @@
             </div>
         </li>
 
-        <!-- CONVOCATION -->
         <li class="eu-nav-item">
             <a href="portal_info.php?topic=convocation">CONVOCATION ▾</a>
             <div class="eu-dropdown">
