@@ -1,26 +1,35 @@
-<!-- 1. TOP ROYAL BLUE UTILITY HEADER -->
-<header class="uu-topbar">
-    <a href="index.php" class="uu-logo-box">
-        <img src="assets/images/logo.png" alt="EduFlow University Logo">
-        <div class="uu-logo-text">
-            <h1>EduFlow<br>University</h1>
-            <span>Excellence in Higher Education and Research</span>
-        </div>
-    </a>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="assets/css/mobile.css?v=3">
 
-    <div class="uu-topbar-right">
-        <div class="uu-search-row">
-            <form class="uu-search-form" action="portal_info.php" method="GET">
+<!-- 1. TOP ROYAL BLUE UTILITY HEADER -->
+<header class="eu-topbar">
+    <div class="eu-mobile-brand-row">
+        <a href="index.php" class="eu-logo-box">
+            <img src="assets/images/logo.png" alt="EduFlow University Logo">
+            <div class="eu-logo-text">
+                <h1>EduFlow<br>University</h1>
+                <span>Excellence in Higher Education and Research</span>
+            </div>
+        </a>
+
+        <button type="button" class="eu-mobile-toggle" aria-label="Toggle Menu" onclick="document.querySelector('.eu-navbar').classList.toggle('mobile-open')">
+            ☰
+        </button>
+    </div>
+
+    <div class="eu-topbar-right">
+        <div class="eu-search-row">
+            <form class="eu-search-form" action="portal_info.php" method="GET">
                 <input type="text" name="q" placeholder="Search departments, offices, programs...">
                 <button type="submit" style="background:none; border:none; color:#facc15; font-size:16px; cursor:pointer;">🔍</button>
             </form>
 
-            <div class="uu-hotline">
+            <div class="eu-hotline">
                 📞 Hunting Number: 096 40 EDUFLOW (338356)
             </div>
         </div>
 
-        <div class="uu-quick-links">
+        <div class="eu-quick-links">
             <a href="portal_info.php?topic=fee-calculator">Tuition Fee Calculator</a>
             <a href="register.php">Online Admission</a>
             <a href="login.php?role=student">Result ▾</a>
@@ -30,21 +39,21 @@
             <a href="login.php?role=student">Online Payment</a>
             <a href="portal_info.php?topic=registrar">Apostille</a>
             <a href="portal_info.php?topic=forms">All Forms</a>
-            <a href="portal_info.php?topic=convocation" class="uu-yellow-link">Convocation Registration</a>
-            <a href="login.php?role=student" class="uu-erp-btn">➜ MYEU ERP</a>
+            <a href="portal_info.php?topic=convocation" class="eu-yellow-link">Convocation Registration</a>
+            <a href="login.php?role=student" class="eu-erp-btn">➜ MYEU ERP</a>
         </div>
     </div>
 </header>
 
 <!-- 2. WHITE MAIN NAVIGATION BAR WITH FULL MEGA-MENUS -->
-<nav class="uu-navbar">
-    <ul class="uu-nav-list">
-        <li class="uu-nav-item"><a href="index.php">HOME</a></li>
+<nav class="eu-navbar">
+    <ul class="eu-nav-list">
+        <li class="eu-nav-item"><a href="index.php">HOME</a></li>
 
         <!-- ABOUT -->
-        <li class="uu-nav-item">
+        <li class="eu-nav-item">
             <a href="about.php">ABOUT ▾</a>
-            <div class="uu-dropdown">
+            <div class="eu-dropdown">
                 <a href="about.php#overview">About EU</a>
                 <a href="about.php#overview">Mission, Vision & Motto</a>
                 <a href="about.php#features">Overview, Features & Facilities</a>
@@ -56,9 +65,9 @@
         </li>
 
         <!-- ACADEMIC -->
-        <li class="uu-nav-item">
+        <li class="eu-nav-item">
             <a href="cse.php">ACADEMIC ▾</a>
-            <div class="uu-dropdown">
+            <div class="eu-dropdown">
                 <a href="portal_info.php?topic=schools">Schools & Faculties</a>
                 <a href="portal_info.php?topic=undergrad">Undergraduate Programs</a>
                 <a href="portal_info.php?topic=graduate">Graduate Programs</a>
@@ -69,7 +78,7 @@
         </li>
 
         <!-- DEPARTMENT (3-COLUMN MEGA-MENU) -->
-        <li class="uu-nav-item has-mega">
+        <li class="eu-nav-item has-mega">
             <a href="cse.php">DEPARTMENT ▾</a>
             <div class="eu-mega-dropdown">
                 <a href="cse.php">Department of Computer Science and Engineering</a>
@@ -95,9 +104,9 @@
         </li>
 
         <!-- ADMISSION -->
-        <li class="uu-nav-item">
+        <li class="eu-nav-item">
             <a href="register.php">ADMISSION ▾</a>
-            <div class="uu-dropdown">
+            <div class="eu-dropdown">
                 <a href="about.php#features">Why Study at EU</a>
                 <a href="register.php">Online Admission (SMTP OTP)</a>
                 <a href="portal_info.php?topic=scholarship">Spring 2027 Scholarship Policy</a>
@@ -108,7 +117,7 @@
         </li>
 
         <!-- ADMINISTRATION (3-COLUMN MEGA-MENU) -->
-        <li class="uu-nav-item has-mega">
+        <li class="eu-nav-item has-mega">
             <a href="it_office.php">ADMINISTRATION ▾</a>
             <div class="eu-mega-dropdown">
                 <a href="portal_info.php?topic=founder">Office of the Founder</a>
@@ -142,51 +151,62 @@
         </li>
 
         <!-- TEACHERS -->
-        <li class="uu-nav-item">
+        <li class="eu-nav-item">
             <a href="login.php?role=teacher">TEACHERS ▾</a>
-            <div class="uu-dropdown">
+            <div class="eu-dropdown">
                 <a href="login.php?role=teacher">Faculty Portal Sign In</a>
                 <a href="login.php?role=teacher">Upload Lecture Notes & Materials</a>
                 <a href="cse.php#chairman">CSE Faculty Directory</a>
             </div>
         </li>
 
-        <li class="uu-nav-item"><a href="portal_info.php?topic=sustainability">SUSTAINABILITY</a></li>
+        <li class="eu-nav-item"><a href="portal_info.php?topic=sustainability">SUSTAINABILITY</a></li>
 
         <!-- JOURNAL & PUBLICATION -->
-        <li class="uu-nav-item">
+        <li class="eu-nav-item">
             <a href="portal_info.php?topic=journal">JOURNAL & PUBLICATION ▾</a>
-            <div class="uu-dropdown">
+            <div class="eu-dropdown">
                 <a href="portal_info.php?topic=journal">EU Journal of Science & Engineering</a>
                 <a href="dashboard.php">Faculty Research & Lab Repository</a>
             </div>
         </li>
 
         <!-- ALUMNI -->
-        <li class="uu-nav-item">
+        <li class="eu-nav-item">
             <a href="portal_info.php?topic=alumni">ALUMNI ▾</a>
-            <div class="uu-dropdown">
+            <div class="eu-dropdown">
                 <a href="portal_info.php?topic=alumni">EU Alumni Association</a>
                 <a href="register.php">Alumni Network Registration</a>
             </div>
         </li>
 
         <!-- CAREER -->
-        <li class="uu-nav-item">
+        <li class="eu-nav-item">
             <a href="portal_info.php?topic=career">CAREER ▾</a>
-            <div class="uu-dropdown">
+            <div class="eu-dropdown">
                 <a href="portal_info.php?topic=career">Career Placement & Internships</a>
                 <a href="portal_info.php?topic=hr">Faculty & Staff Recruitment</a>
             </div>
         </li>
 
         <!-- CONVOCATION -->
-        <li class="uu-nav-item">
+        <li class="eu-nav-item">
             <a href="portal_info.php?topic=convocation">CONVOCATION ▾</a>
-            <div class="uu-dropdown">
+            <div class="eu-dropdown">
                 <a href="portal_info.php?topic=convocation">Convocation Guidelines & Schedule</a>
                 <a href="register.php">Online Convocation Registration</a>
             </div>
         </li>
     </ul>
 </nav>
+
+<script>
+document.querySelectorAll('.eu-nav-item > a').forEach(function(link) {
+    link.addEventListener('click', function(e) {
+        if (window.innerWidth <= 992 && this.nextElementSibling) {
+            e.preventDefault();
+            this.parentElement.classList.toggle('open-sub');
+        }
+    });
+});
+</script>
