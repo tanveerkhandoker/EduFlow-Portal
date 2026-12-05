@@ -1,0 +1,3 @@
+<FilesMatch "\.(sqlite|sql|db)$">
+    Require all denied
+</FilesMatch>
