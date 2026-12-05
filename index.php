@@ -11,8 +11,8 @@ $materials = $pdo->query("SELECT m.*, c.course_code FROM materials m JOIN course
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EduFlow University | Academic & MyEU ERP Portal</title>
-    <link rel="stylesheet" href="style.css?v=10">
-    <link rel="stylesheet" href="assets/css/mobile.css?v=10">
+    <link rel="stylesheet" href="style.css?v=11">
+    <link rel="stylesheet" href="assets/css/mobile.css?v=11">
 </head>
 <body>
 

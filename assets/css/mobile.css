@@ -544,3 +544,11 @@
         box-sizing: border-box !important;
     }
 }
+/* Show full uncropped campus/ranking image */
+.uu-campus-img {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    border-radius: 12px;
+}
