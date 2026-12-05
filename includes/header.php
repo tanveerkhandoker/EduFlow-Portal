@@ -1,9 +1,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="assets/css/mobile.css?v=3">
+<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="assets/css/mobile.css?v=7">
 
-<!-- 1. TOP ROYAL BLUE UTILITY HEADER -->
+<!-- MOBILE-ONLY TOP ROYAL BLUE UTILITY STRIP (Matches Mobile Reference) -->
+<div class="eu-mobile-utility">
+    <div class="eu-m-hotline">
+        📞 Hunting Number: 096 40 EDUFLOW (338356)
+    </div>
+    <div class="eu-m-links">
+        <a href="portal_info.php?topic=fee-calculator">Tuition Fee Calculator</a>
+        <a href="register.php">Online Admission</a>
+        <a href="login.php?role=student">Result Archive</a>
+    </div>
+    <a href="login.php?role=student" class="eu-m-erp-btn">➜ MYEU ERP</a>
+</div>
+
+<!-- 1. TOP HEADER (Royal Blue on Desktop | White Logo + Hamburger Bar on Mobile) -->
 <header class="eu-topbar">
-    <div class="eu-mobile-brand-row">
+    <div class="eu-brand-bar">
         <a href="index.php" class="eu-logo-box">
             <img src="assets/images/logo.png" alt="EduFlow University Logo">
             <div class="eu-logo-text">
@@ -12,7 +26,7 @@
             </div>
         </a>
 
-        <button type="button" class="eu-mobile-toggle" aria-label="Toggle Menu" onclick="document.querySelector('.eu-navbar').classList.toggle('mobile-open')">
+        <button type="button" class="eu-hamburger-btn" aria-label="Open Menu" onclick="document.querySelector('.eu-navbar').classList.toggle('mobile-open')">
             ☰
         </button>
     </div>
@@ -45,8 +59,14 @@
     </div>
 </header>
 
-<!-- 2. WHITE MAIN NAVIGATION BAR WITH FULL MEGA-MENUS -->
+<!-- 2. MAIN NAVIGATION BAR (Horizontal on Desktop | Collapsible Drawer on Mobile) -->
 <nav class="eu-navbar">
+    <!-- Mobile Search Inside Drawer -->
+    <form class="eu-mobile-drawer-search" action="portal_info.php" method="GET">
+        <input type="text" name="q" placeholder="Search departments, offices, programs...">
+        <button type="submit">🔍</button>
+    </form>
+
     <ul class="eu-nav-list">
         <li class="eu-nav-item"><a href="index.php">HOME</a></li>
 
@@ -77,26 +97,22 @@
             </div>
         </li>
 
-        <!-- DEPARTMENT (3-COLUMN MEGA-MENU) -->
+        <!-- DEPARTMENT -->
         <li class="eu-nav-item has-mega">
             <a href="cse.php">DEPARTMENT ▾</a>
             <div class="eu-mega-dropdown">
                 <a href="cse.php">Department of Computer Science and Engineering</a>
                 <a href="portal_info.php?topic=dept-eee">Department of Electrical and Electronic Engineering</a>
                 <a href="portal_info.php?topic=dept-bba">Department of Business Administration</a>
-
                 <a href="portal_info.php?topic=dept-civil">Department of Civil Engineering</a>
                 <a href="portal_info.php?topic=dept-english">Department of English</a>
                 <a href="portal_info.php?topic=dept-law">Department of Law</a>
-
                 <a href="portal_info.php?topic=dept-textile">Department of Textile Engineering</a>
                 <a href="portal_info.php?topic=dept-fdt">Department of Fashion Design and Technology</a>
                 <a href="portal_info.php?topic=dept-math">Department of Mathematics</a>
-
                 <a href="portal_info.php?topic=dept-physics">Department of Physics</a>
                 <a href="portal_info.php?topic=dept-bangla">Department of Bangla</a>
                 <a href="portal_info.php?topic=dept-education">Department of Education</a>
-
                 <a href="portal_info.php?topic=dept-islamic">Department of Islamic Studies</a>
                 <a href="portal_info.php?topic=dept-pe">Department of Physical Education</a>
                 <a href="index.php#departments">Live SQL Course Directory →</a>
@@ -116,34 +132,28 @@
             </div>
         </li>
 
-        <!-- ADMINISTRATION (3-COLUMN MEGA-MENU) -->
+        <!-- ADMINISTRATION -->
         <li class="eu-nav-item has-mega">
             <a href="it_office.php">ADMINISTRATION ▾</a>
             <div class="eu-mega-dropdown">
                 <a href="portal_info.php?topic=founder">Office of the Founder</a>
                 <a href="it_office.php">Office of IT</a>
                 <a href="portal_info.php?topic=logistics">Office of Logistics & Procurement</a>
-
                 <a href="portal_info.php?topic=trustees">Office of the Board of Trustees</a>
                 <a href="portal_info.php?topic=pr">Office of Public Relations</a>
                 <a href="portal_info.php?topic=student-affairs">Office of Student Services & Probation</a>
-
                 <a href="about.php#vc">Office of the Vice-Chancellor</a>
                 <a href="portal_info.php?topic=hr">Faculty & HR Office</a>
                 <a href="portal_info.php?topic=internal-affairs">Office of Internal Affairs</a>
-
                 <a href="portal_info.php?topic=treasurer">Office of the Treasurer</a>
                 <a href="portal_info.php?topic=international">Office of International Affairs</a>
                 <a href="portal_info.php?topic=audit">Office of Internal Audit</a>
-
                 <a href="portal_info.php?topic=registrar">Office of the Registrar</a>
                 <a href="portal_info.php?topic=student-affairs">Office of Student Affairs</a>
                 <a href="portal_info.php?topic=legal">Office of Compliance & Legal Affairs</a>
-
                 <a href="portal_info.php?topic=exam-controller">Office of the Controller of Examinations</a>
                 <a href="portal_info.php?topic=medical">Medical & Emergency Center</a>
                 <a href="about.php#campus">Office of Transport & Housing</a>
-
                 <a href="portal_info.php?topic=proctor">Office of the Proctor</a>
                 <a href="portal_info.php?topic=mental-health">Mental Health & Counseling Unit</a>
                 <a href="portal_info.php?topic=ranking">Institutional Ranking Cell</a>
