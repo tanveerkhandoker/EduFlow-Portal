@@ -1,34 +1,239 @@
 /* =========================================================
-   MEGA-MENUS & INTERIOR PAGES (EDUFLOW UNIVERSITY)
+   EDUFLOW UNIVERSITY (EU) & MYEU ERP — COMPLETE STYLESHEET
    ========================================================= */
 
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: #ffffff;
+    color: #1e293b;
+    line-height: 1.5;
+    overflow-x: hidden;
+}
+
+/* 1. Top Royal Blue Utility Header */
+.uu-topbar {
+    background-color: #00469b;
+    color: #ffffff;
+    padding: 14px 3.5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.uu-logo-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.uu-logo-box img {
+    height: 62px;
+    width: auto;
+    object-fit: contain;
+    background: #ffffff;
+    padding: 4px;
+    border-radius: 4px;
+}
+
+.uu-logo-text h1 {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.3px;
+}
+
+.uu-logo-text span {
+    font-size: 10px;
+    color: #e2e8f0;
+    display: block;
+    margin-top: 4px;
+}
+
+.uu-topbar-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 11px;
+    flex: 1;
+}
+
+.uu-search-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: flex-end;
+}
+
+.uu-search-form {
+    display: flex;
+    align-items: center;
+    background-color: #031d44;
+    border-radius: 30px;
+    padding: 5px 16px;
+    width: 400px;
+    max-width: 100%;
+}
+
+.uu-search-form input {
+    background: transparent;
+    border: none;
+    outline: none;
+    width: 100%;
+    padding: 5px 4px;
+    margin: 0;
+    font-size: 13.5px;
+    color: #ffffff;
+}
+
+.uu-search-form input::placeholder {
+    color: #94a3b8;
+}
+
+.uu-hotline {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+/* Single-Row Quick Links + Outlined MYEU ERP Button */
+.uu-quick-links {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.uu-quick-links a {
+    color: #ffffff;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s;
+}
+
+.uu-quick-links a:hover {
+    color: #facc15;
+}
+
+.uu-quick-links a.uu-yellow-link {
+    color: #facc15;
+}
+
+.uu-erp-btn {
+    background-color: transparent !important;
+    color: #ffffff !important;
+    border: 1.5px solid #ffffff;
+    padding: 5px 12px !important;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.uu-erp-btn:hover {
+    background-color: #ffffff !important;
+    color: #00469b !important;
+}
+
+/* 2. White Sticky Main Navigation Bar & Hover Dropdowns */
+.uu-navbar {
+    background-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    padding: 0 3%;
+}
+
+.uu-nav-list {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+}
+
+.uu-nav-item {
+    position: relative;
+    list-style: none;
+}
+
+.uu-nav-item > a {
+    display: block;
+    padding: 17px 11px;
+    color: #00469b;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+}
+
+.uu-nav-item > a:hover {
+    color: #031d44;
+    background-color: #f1f5f9;
+}
+
+/* Single-Column Dark Navy Dropdown (Hidden Until Hover) */
+.uu-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background-color: #031d44;
+    min-width: 270px;
+    padding: 10px 8px;
+    border-radius: 0 0 6px 6px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    z-index: 1002;
+}
+
+.uu-nav-item:hover .uu-dropdown {
+    display: block;
+}
+
 /* Full-Width 3-Column Mega Menu (Department & Administration) */
+.uu-nav-item.has-mega {
+    position: static;
+}
+
 .eu-mega-dropdown {
     display: none;
     position: absolute;
     top: 100%;
     left: 0;
-    width: 100vw;
-    max-width: 100%;
+    width: 100%;
     background-color: #031d44;
-    padding: 28px 6%;
+    padding: 26px 6%;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
     z-index: 1002;
     border-top: 2px solid #00469b;
 }
 
-/* Make navbar relative so full-width mega-menus span edge-to-edge */
-.uu-navbar {
-    position: sticky;
-    top: 0;
-}
-.uu-nav-item.has-mega {
-    position: static;
-}
 .uu-nav-item.has-mega:hover .eu-mega-dropdown {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 14px 36px;
+    gap: 12px 36px;
 }
 
 .eu-mega-dropdown a,
@@ -40,7 +245,6 @@
     font-weight: 700;
     padding: 7px 10px;
     border-radius: 4px;
-    border-bottom: none;
     transition: all 0.15s ease;
 }
 
@@ -51,15 +255,327 @@
     padding-left: 14px;
 }
 
-/* Single-Column Dark Navy Dropdown (About, Academic, Admission) */
-.uu-dropdown {
+/* 3. Hero Slider Banner */
+.uu-slider {
+    position: relative;
+    width: 100%;
+    height: 450px;
+    overflow: hidden;
     background-color: #031d44;
-    min-width: 270px;
-    padding: 12px 10px;
-    border-radius: 0 0 6px 6px;
 }
 
-/* Interior Page Hero Banner (CSE Department) */
+.uu-slide {
+    display: none;
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.uu-slide.active {
+    display: block;
+}
+
+.uu-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.uu-slide-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(3, 29, 68, 0.88) 0%, rgba(3, 29, 68, 0.35) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 8%;
+    color: #ffffff;
+}
+
+.uu-slide-overlay h2 {
+    font-size: 38px;
+    font-weight: 800;
+    max-width: 660px;
+    margin-bottom: 12px;
+}
+
+.uu-slide-overlay p {
+    font-size: 16px;
+    max-width: 580px;
+    color: #e2e8f0;
+    margin-bottom: 22px;
+}
+
+.uu-slide-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.9);
+    color: #031d44;
+    border: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    z-index: 10;
+}
+
+.uu-prev { left: 20px; }
+.uu-next { right: 20px; }
+
+.uu-dots {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+}
+
+.uu-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+}
+
+.uu-dot.active {
+    background: #facc15;
+    width: 24px;
+    border-radius: 10px;
+}
+
+/* 4. Running Announcement Ticker */
+.uu-ticker {
+    background-color: #031d44;
+    color: #ffffff;
+    padding: 10px 5%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13.5px;
+    border-top: 2px solid #facc15;
+}
+
+.uu-ticker-icon {
+    color: #facc15;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+/* 5. About EduFlow University + Stats + Campus Photo */
+.uu-section {
+    padding: 55px 6%;
+}
+
+.uu-about-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 40px;
+    align-items: center;
+}
+
+.uu-subtitle {
+    color: #00469b;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.uu-heading {
+    color: #031d44;
+    font-size: 32px;
+    font-weight: 800;
+    margin-bottom: 16px;
+}
+
+.uu-about-text p {
+    color: #475569;
+    font-size: 14.5px;
+    margin-bottom: 14px;
+}
+
+.uu-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.uu-stat-box h3 {
+    color: #00469b;
+    font-size: 28px;
+    font-weight: 800;
+}
+
+.uu-stat-box span {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.uu-campus-img {
+    width: 100%;
+    height: 390px;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+}
+
+/* 6. Latest News 3-Column Cards */
+.uu-bg-light {
+    background-color: #f8fafc;
+}
+
+.uu-news-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 24px;
+}
+
+.uu-news-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s;
+}
+
+.uu-news-card:hover {
+    transform: translateY(-4px);
+}
+
+.uu-news-card img {
+    width: 100%;
+    height: 195px;
+    object-fit: cover;
+}
+
+.uu-news-body {
+    padding: 18px;
+}
+
+.uu-news-body h4 {
+    color: #031d44;
+    font-size: 15.5px;
+    margin-bottom: 10px;
+}
+
+.uu-date {
+    color: #00469b;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* 7. Two-Column Course & Notice Directory */
+.uu-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 35px;
+}
+
+.uu-box-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.uu-box-panel h3 {
+    color: #031d44;
+    font-size: 20px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid #00469b;
+}
+
+.uu-list-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.uu-list-item:last-child {
+    border-bottom: none;
+}
+
+.uu-list-item a {
+    color: #1e293b;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.uu-list-item a:hover {
+    color: #00469b;
+}
+
+/* 8. Dark Navy Footer */
+.uu-footer {
+    background-color: #031d44;
+    color: #ffffff;
+    padding-top: 40px;
+}
+
+.uu-social-bar {
+    text-align: center;
+    padding-bottom: 30px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.uu-social-bar h4 {
+    margin-bottom: 8px;
+    font-size: 17px;
+}
+
+.uu-footer-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+    padding: 35px 8%;
+}
+
+.uu-footer-col h5 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: #facc15;
+    letter-spacing: 0.5px;
+}
+
+.uu-footer-col a {
+    display: block;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.uu-footer-col a:hover {
+    color: #ffffff;
+}
+
+.uu-copyright {
+    background-color: #02122b;
+    text-align: center;
+    padding: 14px;
+    font-size: 12.5px;
+    color: #94a3b8;
+}
+
+/* 9. Interior Pages (About EU, Office of IT & CSE Department) */
 .eu-dept-hero {
     background: linear-gradient(90deg, rgba(3, 29, 68, 0.92) 0%, rgba(0, 70, 155, 0.82) 100%),
                 url('assets/images/banner1.jpg') center/cover no-repeat;
@@ -83,36 +599,36 @@
     text-decoration: none;
 }
 
-/* Angled / Pill Sub-Navigation Bar */
+/* Angled Chevron Sub-Navigation Bar */
 .eu-subnav {
     background-color: #ffffff;
     border-bottom: 1px solid #e2e8f0;
     padding: 12px 6%;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
 .eu-subnav a {
     text-decoration: none;
     color: #031d44;
+    background-color: #f8fafc;
     font-size: 13px;
     font-weight: 700;
-    padding: 7px 16px;
+    padding: 8px 20px;
     border: 1px solid #cbd5e1;
-    border-radius: 4px;
+    clip-path: polygon(0% 0%, 93% 0%, 100% 50%, 93% 100%, 0% 100%, 5% 50%);
     transition: all 0.2s;
 }
 
 .eu-subnav a:hover,
 .eu-subnav a.active {
-    background-color: #00469b;
+    background-color: #031d44;
     color: #ffffff;
-    border-color: #00469b;
+    border-color: #031d44;
 }
 
-/* Interior Content Layout */
 .eu-page-wrap {
     max-width: 1180px;
     margin: 36px auto;
@@ -134,7 +650,6 @@
     text-align: justify;
 }
 
-/* Chairman Message Split Card */
 .eu-chairman-grid {
     display: grid;
     grid-template-columns: 1.4fr 0.9fr;
@@ -160,7 +675,6 @@
     margin-bottom: 12px;
 }
 
-/* Two-Column Diamond Bullet Features Grid */
 .eu-features-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -184,7 +698,6 @@
     margin-top: 2px;
 }
 
-/* Wide Campus Banner Card on About Page */
 .eu-campus-showcase {
     width: 100%;
     max-height: 440px;
@@ -194,10 +707,91 @@
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
 
+/* 10. Shared Portal, Tables, Buttons & MyEU ERP Login Styles */
+.uni-header {
+    background-color: #00469b;
+    color: white;
+    padding: 16px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 4px solid #facc15;
+}
+
+.uni-brand h1 { font-size: 22px; }
+.uni-brand p { font-size: 12px; color: #e2e8f0; }
+.uni-nav a { color: white; text-decoration: none; margin-left: 14px; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 4px; }
+.portal-pill { background-color: #facc15; color: #031d44 !important; }
+
+.container { max-width: 1120px; margin: 30px auto; padding: 0 20px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
+.card { background: white; padding: 22px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); border-top: 3px solid #00469b; margin-bottom: 20px; }
+.card h3 { color: #031d44; margin-bottom: 12px; }
+
+.btn { display: inline-block; padding: 10px 18px; background-color: #00469b; color: white; text-decoration: none; border: none; border-radius: 4px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.btn:hover { background-color: #031d44; }
+.btn-gold { background-color: #facc15; color: #031d44; }
+.btn-danger { background-color: #dc2626; }
+.btn-sm { padding: 6px 12px; font-size: 12.5px; }
+
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+input, select, textarea { width: 100%; padding: 10px; margin-bottom: 14px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; }
+
+table { width: 100%; border-collapse: collapse; background: white; }
+th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 13.5px; }
+th { background-color: #031d44; color: white; }
+
+.alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 18px; font-size: 13.5px; }
+.alert-success { background: #dcfce7; color: #166534; border-left: 4px solid #16a34a; }
+.alert-danger { background: #fee2e2; color: #991b1b; border-left: 4px solid #dc2626; }
+
+/* MyEU ERP Login Screen */
+.erp-login-page {
+    background-color: #f1f5f9;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-box {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    padding: 32px;
+    border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+    border-top: 5px solid #00469b;
+}
+
+.role-tabs {
+    display: flex;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.role-tabs a {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    text-decoration: none;
+    color: #475569;
+    font-weight: 700;
+    font-size: 13.5px;
+}
+
+.role-tabs a.active-tab {
+    color: #00469b;
+    border-bottom: 3px solid #00469b;
+}
+
 @media (max-width: 850px) {
-    .uu-nav-item.has-mega:hover .eu-mega-dropdown,
-    .eu-chairman-grid,
-    .eu-features-grid {
+    .uu-about-grid, .uu-news-grid, .uu-two-col, .uu-footer-grid, .grid-2,
+    .uu-nav-item.has-mega:hover .eu-mega-dropdown, .eu-chairman-grid, .eu-features-grid {
         grid-template-columns: 1fr;
+    }
+    .uu-quick-links {
+        flex-wrap: wrap;
     }
 }
