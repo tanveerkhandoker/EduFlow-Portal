@@ -1,13 +1,35 @@
 <?php
-session_start();
-require_once 'config/db.php';
+require_once 'includes/auth_helper.php';
 
-$studentName  = $_SESSION['user_name']  ?? 'MD. TANVEER KHANDOKER';
-$studentEmail = $_SESSION['user_email'] ?? 'tanveer.k@eduflow.edu.bd';
-$studentId    = $_SESSION['student_id'] ?? '2243081129';
-$regNo        = 'EU24381129';
-$ugcId        = '03824205101129';
-$flashMsg     = '';
+if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'student') {
+    header('Location: login.php');
+    exit;
+}
+
+// Always load fresh user record from SQLite so registered name & ID are 100% accurate
+$uStmt = $pdo->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");
+$uStmt->execute([$_SESSION['user_id']]);
+$dbCurrentUser = $uStmt->fetch(PDO::FETCH_ASSOC);
+
+if ($dbCurrentUser) {
+    $studentName  = strtoupper(trim($dbCurrentUser['full_name'] ?: ($_SESSION['full_name'] ?? 'STUDENT')));
+    $studentEmail = trim($dbCurrentUser['email'] ?: ($_SESSION['user_email'] ?? ''));
+    $studentId    = trim($dbCurrentUser['student_id'] ?: ($dbCurrentUser['user_code'] ?: ($_SESSION['student_id'] ?? '')));
+    $studentPhone = trim($dbCurrentUser['phone'] ?: '01521738871');
+    $_SESSION['full_name']  = $studentName;
+    $_SESSION['user_name']  = $studentName;
+    $_SESSION['student_id'] = $studentId;
+} else {
+    $studentName  = strtoupper(trim($_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'STUDENT'));
+    $studentEmail = $_SESSION['user_email'] ?? '';
+    $studentId    = $_SESSION['student_id'] ?? '';
+    $studentPhone = $_SESSION['user_phone'] ?? '01521738871';
+}
+
+$studentInitials = getUserInitials($studentName);
+$regNo           = 'EU' . substr(preg_replace('/\D/', '', $studentId), -8);
+$ugcId           = '038242051' . substr(preg_replace('/\D/', '', $studentId), -5);
+$flashMsg        = '';
 
 // Fetch courses from SQLite safely
 $courses = [];
@@ -33,11 +55,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (Exception $e) {}
         $flashMsg = "Course enrolled successfully! Your current credit load has been updated.";
     } elseif (isset($_POST['pay_amount'])) {
-        $amt = htmlspecialchars($_POST['pay_amount']);
-        $gw  = htmlspecialchars($_POST['gateway'] ?? 'Rocket');
-        $txn = rand(710000000, 799999999);
-        $_SESSION['last_txn'] = ['id' => $txn, 'date' => date('Y-m-d'), 'amount' => number_format((float)$amt, 2), 'gateway' => $gw];
-        $flashMsg = "Payment of BDT {$amt} via {$gw} submitted (Txn ID: {$txn}). Awaiting adjustment.";
+        $amtFloat = (float)$_POST['pay_amount'];
+        $gw       = trim($_POST['gateway'] ?? 'Rocket');
+        $txn      = 'TXN-' . rand(710000000, 799999999);
+        if ($amtFloat > 0) {
+            recordStudentPayment($pdo, $studentId, $studentName, $txn, 'Online Tuition Payment', $amtFloat, $gw);
+            $flashMsg = "Payment of BDT " . number_format($amtFloat, 2) . " via " . htmlspecialchars($gw) . " submitted (Txn ID: {$txn}). Awaiting Admin adjustment.";
+        }
     } elseif (isset($_POST['update_contact'])) {
         $flashMsg = "Contact information updated successfully.";
     } elseif (isset($_POST['change_password'])) {
@@ -45,12 +69,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$lastTxn = $_SESSION['last_txn'] ?? [
-    'id'      => '7235710532',
-    'date'    => date('Y-m-d'),
-    'amount'  => '3526.00',
-    'gateway' => 'Rocket'
-];
+$billingSummary     = getStudentBillingSummary($pdo, $studentId);
+$pendingAdjustments = $billingSummary['pending'];
+$approvedPaidTotal  = $billingSummary['total_paid'];
+$approvedHistory    = $billingSummary['approved'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -683,7 +705,7 @@ $lastTxn = $_SESSION['last_txn'] ?? [
 
     <div class="avatar-menu-wrap">
         <button type="button" class="avatar-trigger" onclick="toggleAvatarMenu(event)" aria-label="Profile Menu">
-            <span class="erp-avatar">TK</span>
+            <span class="erp-avatar"><?php echo htmlspecialchars($studentInitials); ?></span>
             <span class="erp-desktop-id"><?php echo htmlspecialchars($studentId); ?> ▾</span>
         </button>
 
@@ -812,6 +834,7 @@ $lastTxn = $_SESSION['last_txn'] ?? [
                 </div>
             </div>
 
+            <?php if (!empty($pendingAdjustments)): ?>
             <div class="erp-card">
                 <div class="erp-card-title">Awaiting Payment Adjustment</div>
                 <div class="table-scroll">
@@ -819,24 +842,29 @@ $lastTxn = $_SESSION['last_txn'] ?? [
                         <thead>
                             <tr>
                                 <th>SL</th>
-                                <th>Txn ID</th>
+                                <th>Txn / Invoice ID</th>
                                 <th>Txn Date</th>
-                                <th>Amount</th>
-                                <th>Gateway</th>
+                                <th>Amount (BDT)</th>
+                                <th>Gateway / Purpose</th>
+                                <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
+                            <?php foreach ($pendingAdjustments as $idx => $pRow): ?>
                             <tr>
-                                <td>1</td>
-                                <td><?php echo $lastTxn['id']; ?></td>
-                                <td><?php echo $lastTxn['date']; ?></td>
-                                <td><?php echo $lastTxn['amount']; ?></td>
-                                <td><?php echo $lastTxn['gateway']; ?></td>
+                                <td><?php echo $idx + 1; ?></td>
+                                <td><strong><?php echo htmlspecialchars($pRow['invoice_no']); ?></strong></td>
+                                <td><?php echo htmlspecialchars(date('Y-m-d', strtotime($pRow['created_at']))); ?></td>
+                                <td><?php echo number_format((float)$pRow['amount'], 2); ?></td>
+                                <td><?php echo htmlspecialchars($pRow['gateway'] ?: $pRow['purpose']); ?></td>
+                                <td><span style="background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;">Pending Admin Approval</span></td>
                             </tr>
+                            <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
             </div>
+            <?php endif; ?>
         </section>
 
         <!-- TAB 2: MY PROFILE -->
@@ -845,7 +873,7 @@ $lastTxn = $_SESSION['last_txn'] ?? [
 
             <div class="erp-card">
                 <div class="profile-banner">
-                    <div class="profile-photo">TK</div>
+                    <div class="profile-photo"><?php echo htmlspecialchars($studentInitials); ?></div>
                     <div class="profile-meta-grid">
                         <div class="meta-item highlight">
                             <small>Student Name</small>
@@ -925,7 +953,7 @@ $lastTxn = $_SESSION['last_txn'] ?? [
                     <div class="table-scroll">
                         <table class="info-grid-table">
                             <tr>
-                                <td><small>Phone Number</small><strong>01521738871</strong></td>
+                                <td><small>Phone Number</small><strong><?php echo htmlspecialchars($studentPhone); ?></strong></td>
                                 <td><small>Email Address</small><strong><?php echo htmlspecialchars($studentEmail); ?></strong></td>
                             </tr>
                             <tr>
@@ -1072,7 +1100,47 @@ $lastTxn = $_SESSION['last_txn'] ?? [
 
         <!-- TAB 4: PAYMENT DUES -->
         <section id="tab-dues" class="tab-panel">
-            <div class="section-badge">Payment Dues</div>
+            <div class="section-badge">Payment Dues & Approved Payments</div>
+            <div class="erp-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;">Admin-Verified Total Paid Amount</div>
+                    <div style="font-size:24px;font-weight:800;color:#15803d;margin-top:4px;">BDT <?php echo number_format($approvedPaidTotal, 2); ?></div>
+                </div>
+                <div style="font-size:12.5px;color:#475569;">
+                    Approved payments appear here automatically once verified by Admin.
+                </div>
+            </div>
+            <?php if (!empty($approvedHistory)): ?>
+            <div class="erp-card">
+                <div class="erp-card-title">Approved Payment Ledger</div>
+                <div class="table-scroll">
+                    <table class="eu-table">
+                        <thead>
+                            <tr>
+                                <th>SL</th>
+                                <th>Invoice / Txn ID</th>
+                                <th>Purpose</th>
+                                <th>Gateway</th>
+                                <th>Approved Amount (BDT)</th>
+                                <th>Approved Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($approvedHistory as $i => $ap): ?>
+                            <tr>
+                                <td><?php echo $i + 1; ?></td>
+                                <td><strong><?php echo htmlspecialchars($ap['invoice_no']); ?></strong></td>
+                                <td><?php echo htmlspecialchars($ap['purpose']); ?></td>
+                                <td><?php echo htmlspecialchars($ap['gateway']); ?></td>
+                                <td style="color:#15803d;font-weight:700;"><?php echo number_format((float)$ap['amount'], 2); ?></td>
+                                <td><?php echo htmlspecialchars($ap['approved_at'] ?? $ap['created_at']); ?></td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <?php endif; ?>
             <div class="erp-card">
                 <div class="table-scroll">
                     <table class="eu-table">
@@ -1215,7 +1283,7 @@ $lastTxn = $_SESSION['last_txn'] ?? [
                         </select>
                     </div>
                     <button type="submit" class="btn-eu">Proceed to Payment</button>
-                    <a href="invoice.php" target="_blank" class="btn-eu" style="background:#0f172a; margin-left:8px;">Print Payslip</a>
+                    <a href="invoice.php?download=1&amount=3526" target="_blank" class="btn-eu" style="background:#0f172a; margin-left:8px;">Print / Download Payslip</a>
                 </form>
             </div>
         </section>
@@ -1228,7 +1296,7 @@ $lastTxn = $_SESSION['last_txn'] ?? [
                     <input type="hidden" name="update_contact" value="1">
                     <div style="margin-bottom:12px;">
                         <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Mobile Number</label>
-                        <input type="text" value="01521738871" style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:5px;">
+                        <input type="text" value="<?php echo htmlspecialchars($studentPhone); ?>" style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:5px;">
                     </div>
                     <div style="margin-bottom:12px;">
                         <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Present Address</label>

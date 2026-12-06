@@ -1,11 +1,31 @@
 <?php
-session_start();
-require_once 'config/db.php';
+require_once 'includes/auth_helper.php';
 
-$facultyName  = $_SESSION['user_name']  ?? 'MD. HARUN-AR-RASHID';
-$facultyEmail = $_SESSION['user_email'] ?? 'harun.cse@eduflow.edu.bd';
-$facultyId    = 'FAC-CSE-104';
-$flashMsg     = '';
+if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'teacher') {
+    header('Location: login.php');
+    exit;
+}
+
+// Always load fresh faculty record from SQLite
+$uStmt = $pdo->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");
+$uStmt->execute([$_SESSION['user_id']]);
+$dbFaculty = $uStmt->fetch(PDO::FETCH_ASSOC);
+
+if ($dbFaculty) {
+    $facultyName  = strtoupper(trim($dbFaculty['full_name'] ?: ($_SESSION['full_name'] ?? 'FACULTY MEMBER')));
+    $facultyEmail = trim($dbFaculty['email'] ?: ($_SESSION['user_email'] ?? ''));
+    $facultyId    = trim($dbFaculty['student_id'] ?: ($dbFaculty['user_code'] ?: ($_SESSION['teacher_id'] ?? 'FAC-CSE-104')));
+    $_SESSION['full_name']  = $facultyName;
+    $_SESSION['user_name']  = $facultyName;
+    $_SESSION['teacher_id'] = $facultyId;
+} else {
+    $facultyName  = strtoupper(trim($_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'FACULTY MEMBER'));
+    $facultyEmail = $_SESSION['user_email'] ?? '';
+    $facultyId    = $_SESSION['teacher_id'] ?? 'FAC-CSE-104';
+}
+
+$facultyInitials = getUserInitials($facultyName);
+$flashMsg        = '';
 
 // Initialize Gate RFID Card Punch Log in Session
 if (!isset($_SESSION['gate_punches'])) {
@@ -387,7 +407,7 @@ try {
 
     <div class="avatar-menu-wrap">
         <button type="button" class="avatar-trigger" onclick="toggleAvatarMenu(event)" aria-label="Faculty Profile Menu">
-            <span class="erp-avatar">HR</span>
+            <span class="erp-avatar"><?php echo htmlspecialchars($facultyInitials); ?></span>
             <span class="erp-desktop-id"><?php echo htmlspecialchars($facultyId); ?> ▾</span>
         </button>
 

@@ -5,6 +5,17 @@ $step     = $_SESSION['fp_step'] ?? 1;
 $flashMsg = '';
 $errorMsg = '';
 
+function normalizeBdPhone(string $rawPhone): string {
+    $digits = preg_replace('/\D+/', '', $rawPhone);
+    if (strpos($digits, '8801') === 0 && strlen($digits) === 13) {
+        return '0' . substr($digits, 3);
+    }
+    if (strpos($digits, '1') === 0 && strlen($digits) === 10) {
+        return '0' . $digits;
+    }
+    return $digits;
+}
+
 if (isset($_GET['reset'])) {
     unset($_SESSION['fp_step'], $_SESSION['fp_id'], $_SESSION['fp_email'], $_SESSION['fp_phone'], $_SESSION['fp_otp'], $_SESSION['fp_otp_exp']);
     $step = 1;
@@ -19,9 +30,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($idNumber === '' || $email === '' || $phone === '') {
             $errorMsg = 'Please enter your ID Number, Registered Email, and Registered Phone Number.';
         } else {
-            $stmt = $pdo->prepare("SELECT * FROM users WHERE (UPPER(student_id) = ? OR UPPER(user_code) = ?) AND LOWER(email) = LOWER(?) AND phone = ? LIMIT 1");
-            $stmt->execute([$idNumber, $idNumber, $email, $phone]);
-            $matchedUser = $stmt->fetch(PDO::FETCH_ASSOC);
+            $stmt = $pdo->prepare("SELECT * FROM users WHERE (UPPER(student_id) = ? OR UPPER(user_code) = ?) AND LOWER(email) = LOWER(?) LIMIT 1");
+            $stmt->execute([$idNumber, $idNumber, $email]);
+            $candidate = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            $matchedUser = null;
+            if ($candidate) {
+                $dbPhoneNorm    = normalizeBdPhone((string)($candidate['phone'] ?? ''));
+                $inputPhoneNorm = normalizeBdPhone($phone);
+                if ($dbPhoneNorm !== '' && $dbPhoneNorm === $inputPhoneNorm) {
+                    $matchedUser = $candidate;
+                }
+            }
 
             if (!$matchedUser) {
                 $errorMsg = 'No matching account found. Your ID Number, Email, and Phone Number must match the details used during registration.';
@@ -41,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['fp_step']    = 2;
                     $step = 2;
 
-                    $flashMsg = "Identity verified! A 6-digit password reset OTP has been emailed to {$matchedUser['email']}. Please check your Inbox (or Spam folder).";
+                    $flashMsg = "Identity verified! A 6-digit password reset OTP has been emailed to {$matchedUser['email']}. Please check your Gmail Inbox (or Spam folder).";
                 }
             }
         }
@@ -238,7 +258,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="POST">
             <div class="form-group">
                 <label>6-Digit Verification Code (OTP)</label>
-                <input type="text" name="otp_code" class="form-control" placeholder="Enter 6-digit OTP from your email" maxlength="6" required autofocus>
+                <input type="text" name="otp_code" class="form-control" placeholder="Enter 6-digit OTP from your email" maxlength="6" required>
             </div>
             <div class="form-group">
                 <label>New Password</label>

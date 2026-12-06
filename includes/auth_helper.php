@@ -34,6 +34,20 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS users (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 )");
 
+// Ensure student_payments table exists for invoice & admin approval workflow
+$pdo->exec("CREATE TABLE IF NOT EXISTS student_payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id TEXT NOT NULL,
+    student_name TEXT NOT NULL,
+    invoice_no TEXT NOT NULL,
+    purpose TEXT NOT NULL DEFAULT 'Tuition / Semester Fee',
+    gateway TEXT NOT NULL DEFAULT 'Online / Invoice',
+    amount REAL NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    approved_at DATETIME DEFAULT NULL
+)");
+
 function getUsersTableColumns(PDO $pdo): array {
     $cols = [];
     $stmt = $pdo->query("PRAGMA table_info(users)");
@@ -159,6 +173,59 @@ if (!$adminCheck->fetch()) {
 }
 
 /**
+ * Generate 2-letter initials from any full name (e.g., "Sadia Islam" -> "SI")
+ */
+function getUserInitials(string $fullName): string {
+    $clean = trim(preg_replace('/^(MD\.?|MRS\.?|MR\.?|MS\.?|DR\.?)\s+/i', '', trim($fullName)));
+    if ($clean === '') {
+        return 'EU';
+    }
+    $parts = preg_split('/\s+/', $clean);
+    if (count($parts) >= 2) {
+        return strtoupper(substr($parts[0], 0, 1) . substr(end($parts), 0, 1));
+    }
+    return strtoupper(substr($parts[0], 0, 2));
+}
+
+/**
+ * Record a pending student payment or invoice download
+ */
+function recordStudentPayment(PDO $pdo, string $studentId, string $studentName, string $invoiceNo, string $purpose, float $amount, string $gateway = 'Online / Invoice'): void {
+    if ($studentId === '' || $amount <= 0) {
+        return;
+    }
+    $chk = $pdo->prepare("SELECT id FROM student_payments WHERE invoice_no = ? AND UPPER(student_id) = UPPER(?) LIMIT 1");
+    $chk->execute([$invoiceNo, $studentId]);
+    if (!$chk->fetch()) {
+        $ins = $pdo->prepare("INSERT INTO student_payments (student_id, student_name, invoice_no, purpose, gateway, amount, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')");
+        $ins->execute([$studentId, $studentName, $invoiceNo, $purpose, $gateway, $amount]);
+    }
+}
+
+/**
+ * Fetch student's pending adjustments and admin-approved paid totals
+ */
+function getStudentBillingSummary(PDO $pdo, string $studentId): array {
+    $pendingStmt = $pdo->prepare("SELECT * FROM student_payments WHERE UPPER(student_id) = UPPER(?) AND status = 'pending' ORDER BY id DESC");
+    $pendingStmt->execute([$studentId]);
+    $pendingRows = $pendingStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $paidStmt = $pdo->prepare("SELECT COALESCE(SUM(amount), 0) AS total_paid FROM student_payments WHERE UPPER(student_id) = UPPER(?) AND status = 'approved'");
+    $paidStmt->execute([$studentId]);
+    $totalPaid = (float)($paidStmt->fetch(PDO::FETCH_ASSOC)['total_paid'] ?? 0);
+
+    $approvedStmt = $pdo->prepare("SELECT * FROM student_payments WHERE UPPER(student_id) = UPPER(?) AND status = 'approved' ORDER BY id DESC");
+    $approvedStmt->execute([$studentId]);
+    $approvedRows = $approvedStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    return [
+        'pending'    => $pendingRows,
+        'total_paid' => $totalPaid,
+        'approved'   => $approvedRows
+    ];
+}
+
+/**
  * Send OTP using config/smtp_mail.php -> sendSmtpOtp()
  */
 function sendOtpVerificationEmail(string $toEmail, string $recipientName, string $otp, string $purpose, string &$errorOut = ''): bool {
@@ -199,8 +266,7 @@ function sendOtpVerificationEmail(string $toEmail, string $recipientName, string
 }
 
 /**
- * Smartphone-style progressive lockout duration in seconds:
- * 60s (1 min) -> 300s (5 min) -> 900s (15 min) -> 3600s (60 min)
+ * Smartphone-style progressive lockout duration in seconds
  */
 function getProgressiveLockSeconds(int $lockLevel): int {
     $sequence = [
@@ -225,7 +291,7 @@ function maskEmailAddress(string $email): string {
 }
 
 /**
- * Send Facebook-style security alert email directly to the user's registered Gmail
+ * Send security alert email directly to the user's registered Gmail
  */
 function sendSecurityLockoutAlert(string $recipientEmail, string $recipientName, string $accountId, int $lockSeconds, int $lockLevel): bool {
     if ($recipientEmail === '' || !filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
@@ -239,7 +305,6 @@ function sendSecurityLockoutAlert(string $recipientEmail, string $recipientName,
     $safeName = htmlspecialchars($recipientName ?: 'EduFlow Member');
     $safeId   = htmlspecialchars($accountId);
 
-    // Load SMTP credentials from config/smtp_mail.php
     $smtpUser = '';
     $smtpPass = '';
     $smtpFile = __DIR__ . '/../config/smtp_mail.php';
@@ -313,12 +378,6 @@ function sendSecurityLockoutAlert(string $recipientEmail, string $recipientName,
                             <div><strong>Device / Browser:</strong> " . htmlspecialchars($browser) . "</div>
                             <div><strong>Lockout Duration:</strong> {$minutes} minute(s) (Stage {$lockLevel})</div>
                         </div>
-                        <p style='margin:0 0 10px;font-size:13.5px;line-height:1.5;color:#334155;'>
-                            <strong>If this was you:</strong> Wait {$minutes} minute(s) and sign in with your correct password.
-                        </p>
-                        <p style='margin:0;font-size:13.5px;line-height:1.5;color:#991b1b;'>
-                            <strong>If this wasn't you:</strong> Someone may be trying to guess your password. Please reset your password immediately using <em>Forgot Password</em> on the MY EU sign-in page.
-                        </p>
                     </div>
                 </div>";
 
@@ -342,7 +401,6 @@ function sendSecurityLockoutAlert(string $recipientEmail, string $recipientName,
         }
     }
 
-    // Fallback via sendSmtpOtp if direct socket could not connect
     if (function_exists('sendSmtpOtp')) {
         @sendSmtpOtp(
             $recipientEmail,
