@@ -160,7 +160,6 @@ if (!$adminCheck->fetch()) {
 
 /**
  * Send OTP using config/smtp_mail.php -> sendSmtpOtp()
- * Handles boolean, array (['status' => true]), and string return formats
  */
 function sendOtpVerificationEmail(string $toEmail, string $recipientName, string $otp, string $purpose, string &$errorOut = ''): bool {
     if (!function_exists('sendSmtpOtp')) {
@@ -214,16 +213,144 @@ function getProgressiveLockSeconds(int $lockLevel): int {
 }
 
 /**
- * Send security alert to Tanveer's Gmail on >3 failed login attempts
+ * Mask email for public error notice (e.g. ta***@gmail.com)
  */
-function sendSecurityLockoutAlert(string $attemptedId, int $lockSeconds, int $lockLevel): void {
-    $adminGmail = 'tanveerkhandoker11@gmail.com';
-    $minutes    = round($lockSeconds / 60);
+function maskEmailAddress(string $email): string {
+    if (!strpos($email, '@')) {
+        return $email;
+    }
+    [$local, $domain] = explode('@', $email, 2);
+    $prefix = substr($local, 0, min(2, strlen($local)));
+    return $prefix . '***@' . $domain;
+}
+
+/**
+ * Send Facebook-style security alert email directly to the user's registered Gmail
+ */
+function sendSecurityLockoutAlert(string $recipientEmail, string $recipientName, string $accountId, int $lockSeconds, int $lockLevel): bool {
+    if ($recipientEmail === '' || !filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+
+    $minutes  = round($lockSeconds / 60);
+    $ipAddr   = $_SERVER['REMOTE_ADDR'] ?? 'Unknown IP';
+    $browser  = substr($_SERVER['HTTP_USER_AGENT'] ?? 'Web Browser', 0, 90);
+    $timeStr  = date('M d, Y \a\t h:i A');
+    $safeName = htmlspecialchars($recipientName ?: 'EduFlow Member');
+    $safeId   = htmlspecialchars($accountId);
+
+    // Load SMTP credentials from config/smtp_mail.php
+    $smtpUser = '';
+    $smtpPass = '';
+    $smtpFile = __DIR__ . '/../config/smtp_mail.php';
+    if (file_exists($smtpFile)) {
+        $raw = file_get_contents($smtpFile);
+        if (preg_match('/\$smtpUser\s*=\s*["\']([^"\']+)["\']/', $raw, $mUser)) {
+            $smtpUser = trim($mUser[1]);
+        }
+        if (preg_match('/\$smtpPass\s*=\s*["\']([^"\']+)["\']/', $raw, $mPass)) {
+            $smtpPass = str_replace(' ', '', trim($mPass[1]));
+        }
+    }
+
+    $subject = "Security Alert: Someone is trying to log in to your EduFlow account";
+
+    if ($smtpUser !== '' && $smtpPass !== '') {
+        $context = stream_context_create([
+            'ssl' => [
+                'verify_peer'       => false,
+                'verify_peer_name'  => false,
+                'allow_self_signed' => true
+            ]
+        ]);
+
+        $socket = @stream_socket_client("tcp://smtp.gmail.com:587", $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $context);
+        if ($socket) {
+            $readResp = function ($sock): string {
+                $resp = '';
+                while ($line = fgets($sock, 515)) {
+                    $resp .= $line;
+                    if (isset($line[3]) && $line[3] === ' ') {
+                        break;
+                    }
+                }
+                return $resp;
+            };
+
+            $cmd = function ($sock, string $line, string $code) use ($readResp): bool {
+                fwrite($sock, $line . "\r\n");
+                return strpos($readResp($sock), $code) === 0;
+            };
+
+            $readResp($socket);
+            if (
+                $cmd($socket, "EHLO eduflow.edu.bd", "250") &&
+                $cmd($socket, "STARTTLS", "220") &&
+                @stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) &&
+                $cmd($socket, "EHLO eduflow.edu.bd", "250") &&
+                $cmd($socket, "AUTH LOGIN", "334") &&
+                $cmd($socket, base64_encode($smtpUser), "334") &&
+                $cmd($socket, base64_encode($smtpPass), "235") &&
+                $cmd($socket, "MAIL FROM:<{$smtpUser}>", "250") &&
+                $cmd($socket, "RCPT TO:<{$recipientEmail}>", "250") &&
+                $cmd($socket, "DATA", "354")
+            ) {
+                $htmlBody = "
+                <div style='font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:500px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#ffffff;'>
+                    <div style='background:#1644a3;color:#ffffff;padding:18px 24px;'>
+                        <h2 style='margin:0;font-size:18px;letter-spacing:0.4px;'>EDUFLOW UNIVERSITY — SECURITY ALERT</h2>
+                    </div>
+                    <div style='padding:24px;color:#1e293b;'>
+                        <h3 style='margin:0 0 12px;font-size:17px;color:#0f172a;'>Someone is trying to log in to your account. Was this you?</h3>
+                        <p style='margin:0 0 14px;font-size:14px;line-height:1.55;color:#334155;'>
+                            Hi <strong>{$safeName}</strong>,<br>
+                            We noticed <strong>3 consecutive incorrect password attempts</strong> on your MY EU ERP account (<strong>ID: {$safeId}</strong>). To protect your account, sign-in has been temporarily locked for <strong>{$minutes} minute(s)</strong>.
+                        </p>
+                        <div style='background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px 16px;margin:16px 0;font-size:13px;color:#334155;line-height:1.65;'>
+                            <div><strong>Account ID:</strong> {$safeId}</div>
+                            <div><strong>Time:</strong> {$timeStr}</div>
+                            <div><strong>IP Address:</strong> " . htmlspecialchars($ipAddr) . "</div>
+                            <div><strong>Device / Browser:</strong> " . htmlspecialchars($browser) . "</div>
+                            <div><strong>Lockout Duration:</strong> {$minutes} minute(s) (Stage {$lockLevel})</div>
+                        </div>
+                        <p style='margin:0 0 10px;font-size:13.5px;line-height:1.5;color:#334155;'>
+                            <strong>If this was you:</strong> Wait {$minutes} minute(s) and sign in with your correct password.
+                        </p>
+                        <p style='margin:0;font-size:13.5px;line-height:1.5;color:#991b1b;'>
+                            <strong>If this wasn't you:</strong> Someone may be trying to guess your password. Please reset your password immediately using <em>Forgot Password</em> on the MY EU sign-in page.
+                        </p>
+                    </div>
+                </div>";
+
+                $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+                $headers  = "From: EduFlow University Security <{$smtpUser}>\r\n";
+                $headers .= "To: <{$recipientEmail}>\r\n";
+                $headers .= "Subject: {$encodedSubject}\r\n";
+                $headers .= "MIME-Version: 1.0\r\n";
+                $headers .= "Content-Type: text/html; charset=UTF-8\r\n";
+                $headers .= "Date: " . date('r') . "\r\n";
+
+                $sent = $cmd($socket, $headers . "\r\n" . $htmlBody . "\r\n.", "250");
+                fwrite($socket, "QUIT\r\n");
+                fclose($socket);
+                if ($sent) {
+                    return true;
+                }
+            } else {
+                fclose($socket);
+            }
+        }
+    }
+
+    // Fallback via sendSmtpOtp if direct socket could not connect
     if (function_exists('sendSmtpOtp')) {
         @sendSmtpOtp(
-            $adminGmail,
-            'Tanveer Khandoker (Security Alert)',
-            "ALERT: ID {$attemptedId} locked for {$minutes} min (Stage {$lockLevel})"
+            $recipientEmail,
+            $recipientName ?: 'EduFlow Member',
+            "SECURITY ALERT: Someone tried 3 wrong passwords on ID {$accountId}. Was this you? Locked for {$minutes} min."
         );
+        return true;
     }
+
+    return false;
 }

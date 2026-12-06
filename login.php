@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($lockRemaining > 0) {
-        $errorMsg = "ERP is disabled due to too many wrong attempts. Try again when the timer finishes.";
+        $errorMsg = "ERP is temporarily locked due to too many incorrect attempts.";
     } elseif ($captchaIn === '' || $captchaIn !== $expected) {
         $errorMsg = 'Incorrect CAPTCHA answer. Please solve the math question and try again.';
     } elseif ($idNumber === '' || $password === '') {
@@ -59,9 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['session_failed_attempts'] = 0;
             $lockRemaining = $lockSeconds;
 
-            sendSecurityLockoutAlert($idNumber, $lockSeconds, $newLevel);
             $mins = round($lockSeconds / 60);
-            $errorMsg = "ID Number not found. 3 failed attempts reached — locked for {$mins} minute(s) and alert sent to Gmail.";
+            $errorMsg = "ID Number not found. 3 failed attempts reached — ERP is locked for {$mins} minute(s).";
         } else {
             $left = 3 - $sessFails;
             $errorMsg = "ID Number not found in system records. Please register first. ({$left} attempt(s) left)";
@@ -87,10 +86,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['session_failed_attempts'] = 0;
                 $lockRemaining = $lockSeconds;
 
-                $targetId = $dbUser['student_id'] ?: $dbUser['user_code'];
-                sendSecurityLockoutAlert($targetId, $lockSeconds, $newLevel);
+                $targetId    = $dbUser['student_id'] ?: $dbUser['user_code'];
+                $targetEmail = trim($dbUser['email'] ?? '');
+                $targetName  = trim($dbUser['full_name'] ?? '');
+
+                sendSecurityLockoutAlert($targetEmail, $targetName, $targetId, $lockSeconds, $newLevel);
+
                 $mins = round($lockSeconds / 60);
-                $errorMsg = "3 incorrect password attempts! ERP is locked for {$mins} minute(s) and a security alert has been sent to tanveerkhandoker11@gmail.com.";
+                $masked = $targetEmail !== '' ? maskEmailAddress($targetEmail) : 'your registered Gmail';
+                $errorMsg = "3 incorrect password attempts! ERP is locked for {$mins} minute(s) and a security alert has been sent to {$masked}.";
             } else {
                 $upd = $pdo->prepare("UPDATE users SET failed_attempts = ? WHERE id = ?");
                 $upd->execute([$newAttempts, $dbUser['id']]);
@@ -233,15 +237,6 @@ function formatMMSS(int $seconds): string {
             text-align: center;
             line-height: 1.45;
         }
-        .phone-lock-display {
-            display: block;
-            margin-top: 8px;
-            font-size: 22px;
-            font-weight: 800;
-            font-variant-numeric: tabular-nums;
-            letter-spacing: 1px;
-            color: #7f1d1d;
-        }
         .floating-group {
             position: relative;
             margin-bottom: 16px;
@@ -380,6 +375,7 @@ function formatMMSS(int $seconds): string {
             letter-spacing: 0.5px;
             cursor: pointer;
             transition: background 0.15s;
+            font-variant-numeric: tabular-nums;
         }
         .btn-signin:hover:not(:disabled) {
             background: var(--eu-blue-dark);
@@ -425,10 +421,7 @@ function formatMMSS(int $seconds): string {
 
     <?php if ($errorMsg || $lockRemaining > 0): ?>
         <div class="alert-error" id="alertBox">
-            <div id="alertText"><?php echo htmlspecialchars($errorMsg ?: "ERP is disabled due to too many wrong attempts."); ?></div>
-            <?php if ($lockRemaining > 0): ?>
-                <span class="phone-lock-display">Try again in <span id="countdownClock"><?php echo formatMMSS($lockRemaining); ?></span></span>
-            <?php endif; ?>
+            <div id="alertText"><?php echo htmlspecialchars($errorMsg ?: "ERP is temporarily locked due to too many incorrect attempts."); ?></div>
         </div>
     <?php endif; ?>
 
@@ -494,7 +487,6 @@ function formatMMSS(sec) {
 let remaining = <?php echo (int)$lockRemaining; ?>;
 if (remaining > 0) {
     const btn      = document.getElementById('submitBtn');
-    const clock    = document.getElementById('countdownClock');
     const idIn     = document.getElementById('idInput');
     const pwdIn    = document.getElementById('pwdInput');
     const capIn    = document.getElementById('captchaInput');
@@ -509,12 +501,9 @@ if (remaining > 0) {
             pwdIn.disabled = false;
             capIn.disabled = false;
             btn.textContent = 'SIGN IN';
-            if (clock) clock.parentElement.textContent = 'You can try signing in again now.';
-            if (alertTxt) alertTxt.textContent = 'Lockout timer finished.';
+            if (alertTxt) alertTxt.textContent = 'Lockout timer finished. You can try signing in again now.';
         } else {
-            const formatted = formatMMSS(remaining);
-            btn.textContent = `TRY AGAIN IN ${formatted}`;
-            if (clock) clock.textContent = formatted;
+            btn.textContent = `TRY AGAIN IN ${formatMMSS(remaining)}`;
         }
     }, 1000);
 }
