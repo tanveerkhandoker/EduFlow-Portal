@@ -4,13 +4,11 @@ require_once 'includes/auth_helper.php';
 $errorMsg      = '';
 $lockRemaining = 0;
 
-// Check active session-level lockout
 $sessionLockUntil = (int)($_SESSION['login_lock_until'] ?? 0);
 if ($sessionLockUntil > time()) {
     $lockRemaining = $sessionLockUntil - time();
 }
 
-// Generate a fresh math CAPTCHA on GET or refresh
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || isset($_GET['refresh_captcha'])) {
     $a  = rand(10, 20);
     $b  = rand(1, 9);
@@ -25,18 +23,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $captchaIn = trim($_POST['captcha_ans'] ?? '');
     $expected  = (string)($_SESSION['captcha_ans'] ?? '');
 
-    // Refresh CAPTCHA for next try
     $a  = rand(10, 20);
     $b  = rand(1, 9);
     $op = rand(0, 1) ? '+' : '-';
     $_SESSION['captcha_q']   = "{$a} {$op} {$b} = ?";
     $_SESSION['captcha_ans'] = ($op === '+') ? ($a + $b) : ($a - $b);
 
-    // Check database-level lockout for this specific ID as well
     $dbUser = null;
     if ($idNumber !== '') {
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE UPPER(student_id) = ? LIMIT 1");
-        $stmt->execute([$idNumber]);
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE UPPER(student_id) = ? OR UPPER(user_code) = ? LIMIT 1");
+        $stmt->execute([$idNumber, $idNumber]);
         $dbUser = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($dbUser && (int)$dbUser['lock_until'] > time()) {
             $lockRemaining = max($lockRemaining, (int)$dbUser['lock_until'] - time());
@@ -50,7 +46,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($idNumber === '' || $password === '') {
         $errorMsg = 'Please enter both your ID Number and Password.';
     } elseif (!$dbUser) {
-        // ID does not exist in registered database records
         $sessFails = (int)($_SESSION['session_failed_attempts'] ?? 0) + 1;
         $_SESSION['session_failed_attempts'] = $sessFails;
 
@@ -72,7 +67,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errorMsg = "ID Number not found in system records. Please register first. ({$left} attempt(s) left)";
         }
     } else {
-        // ID exists in database — strictly verify password hash
         $passwordValid = password_verify($password, $dbUser['password']);
 
         if (!$passwordValid) {
@@ -93,7 +87,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['session_failed_attempts'] = 0;
                 $lockRemaining = $lockSeconds;
 
-                sendSecurityLockoutAlert($dbUser['student_id'], $lockSeconds, $newLevel);
+                $targetId = $dbUser['student_id'] ?: $dbUser['user_code'];
+                sendSecurityLockoutAlert($targetId, $lockSeconds, $newLevel);
                 $mins = round($lockSeconds / 60);
                 $errorMsg = "3 incorrect password attempts! ERP is locked for {$mins} minute(s) and a security alert has been sent to tanveerkhandoker11@gmail.com.";
             } else {
@@ -103,7 +98,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errorMsg = "Incorrect password. Please try again. ({$remainingTries} attempt(s) left)";
             }
         } else {
-            // Password verified! Reset all failure & progressive lockout counters
             $resetStmt = $pdo->prepare("UPDATE users SET failed_attempts = 0, lock_level = 0, lock_until = 0 WHERE id = ?");
             $resetStmt->execute([$dbUser['id']]);
             unset($_SESSION['session_failed_attempts'], $_SESSION['session_lock_level'], $_SESSION['login_lock_until']);
@@ -113,14 +107,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $role = 'teacher';
             }
 
+            $userCode = $dbUser['student_id'] ?: $dbUser['user_code'];
+
             $_SESSION['user_id']    = $dbUser['id'];
             $_SESSION['user_name']  = strtoupper($dbUser['full_name']);
             $_SESSION['full_name']  = strtoupper($dbUser['full_name']);
             $_SESSION['user_email'] = $dbUser['email'];
             $_SESSION['user_phone'] = $dbUser['phone'] ?? '';
-            $_SESSION['student_id'] = $dbUser['student_id'];
-            $_SESSION['teacher_id'] = $dbUser['student_id'];
-            $_SESSION['admin_id']   = $dbUser['student_id'];
+            $_SESSION['student_id'] = $userCode;
+            $_SESSION['teacher_id'] = $userCode;
+            $_SESSION['admin_id']   = $userCode;
             $_SESSION['user_role']  = $role;
             $_SESSION['role']       = $role;
 
@@ -170,7 +166,6 @@ function formatMMSS(int $seconds): string {
             justify-content: center;
             padding: 28px 16px;
         }
-
         .login-card {
             width: 100%;
             max-width: 450px;
@@ -181,7 +176,6 @@ function formatMMSS(int $seconds): string {
             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
             text-align: center;
         }
-
         .eu-logo-wrap {
             display: flex;
             flex-direction: column;
@@ -227,7 +221,6 @@ function formatMMSS(int $seconds): string {
             justify-content: center;
             flex-shrink: 0;
         }
-
         .alert-error {
             background: #fee2e2;
             border: 1px solid #fca5a5;
@@ -249,7 +242,6 @@ function formatMMSS(int $seconds): string {
             letter-spacing: 1px;
             color: #7f1d1d;
         }
-
         .floating-group {
             position: relative;
             margin-bottom: 16px;
@@ -293,7 +285,6 @@ function formatMMSS(int $seconds): string {
             font-weight: 600;
             color: #64748b;
         }
-
         .pwd-toggle {
             position: absolute;
             right: 12px;
@@ -307,7 +298,6 @@ function formatMMSS(int $seconds): string {
             align-items: center;
             padding: 4px;
         }
-
         .captcha-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -378,7 +368,6 @@ function formatMMSS(int $seconds): string {
             border-color: #60a5fa;
             box-shadow: 0 0 0 3.5px var(--eu-focus-ring);
         }
-
         .btn-signin {
             width: 100%;
             height: 46px;
@@ -399,7 +388,6 @@ function formatMMSS(int $seconds): string {
             background: #94a3b8;
             cursor: not-allowed;
         }
-
         .login-links {
             margin-top: 20px;
             display: flex;
@@ -416,7 +404,6 @@ function formatMMSS(int $seconds): string {
         .login-links a:hover {
             text-decoration: underline;
         }
-
         @media (max-width: 480px) {
             .login-card { padding: 28px 20px 26px; }
             .eu-uni-title { font-size: 21px; letter-spacing: 0.5px; }
@@ -427,18 +414,7 @@ function formatMMSS(int $seconds): string {
 
 <div class="login-card">
     <div class="eu-logo-wrap">
-        <img src="assets/images/logo.png" alt="EduFlow University Shield" class="eu-logo-img" onerror="this.style.display='none'; document.getElementById('fallbackShield').style.display='block';">
-        <svg id="fallbackShield" style="display:none; width:110px; height:122px; margin-bottom:14px;" viewBox="0 0 100 112" fill="none">
-            <path d="M8 6H92V56C92 82 50 104 50 104C50 104 8 82 8 56V6Z" fill="#ffffff" stroke="#1644a3" stroke-width="5"/>
-            <rect x="14" y="12" width="34" height="36" fill="#1644a3"/>
-            <rect x="52" y="12" width="34" height="36" fill="#1644a3"/>
-            <path d="M14 52H48V86C30 76 14 64 14 52Z" fill="#1644a3"/>
-            <path d="M52 52H86C86 64 70 76 52 86V52Z" fill="#1644a3"/>
-            <path d="M21 24C25 22 29 24 31 26C33 24 37 22 41 24V37C37 35 33 37 31 39C29 37 25 35 21 37V24Z" fill="#ffffff"/>
-            <circle cx="69" cy="30" r="7" stroke="#ffffff" stroke-width="2.5"/>
-            <circle cx="69" cy="64" r="6" stroke="#ffffff" stroke-width="2.5"/>
-            <path d="M23 64H39" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-        </svg>
+        <img src="assets/images/logo.png" alt="EduFlow University Shield" class="eu-logo-img" onerror="this.style.display='none'">
         <div class="eu-uni-title">EDUFLOW UNIVERSITY</div>
     </div>
 
@@ -515,7 +491,6 @@ function formatMMSS(sec) {
     return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
 }
 
-// Smartphone-style progressive countdown timer
 let remaining = <?php echo (int)$lockRemaining; ?>;
 if (remaining > 0) {
     const btn      = document.getElementById('submitBtn');

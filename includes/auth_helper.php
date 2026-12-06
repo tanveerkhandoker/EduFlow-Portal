@@ -10,17 +10,13 @@ if (file_exists(__DIR__ . '/../config/smtp_mail.php')) {
     require_once __DIR__ . '/../config/smtp_mail.php';
 }
 
-// Fallback SQLite connection if config/db.php did not initialize $pdo
+// Fallback SQLite connection matching root eduflow.sqlite
 if (!isset($pdo) || !($pdo instanceof PDO)) {
-    $dbDir = __DIR__ . '/../database';
-    if (!is_dir($dbDir)) {
-        @mkdir($dbDir, 0775, true);
-    }
-    $pdo = new PDO('sqlite:' . $dbDir . '/eduflow.sqlite');
+    $pdo = new PDO('sqlite:' . __DIR__ . '/../eduflow.sqlite');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 }
 
-// Create users table if none exists yet
+// Ensure users table exists
 $pdo->exec("CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_code TEXT,
@@ -145,7 +141,7 @@ function insertUserSafely(PDO $pdo, array $data): int {
     return (int)$pdo->lastInsertId();
 }
 
-// Seed exclusive Admin account (9901 / 1234) if 9901 does not exist yet
+// Seed exclusive Admin account (9901 / 1234) if not present
 $adminCheck = $pdo->prepare("SELECT id FROM users WHERE UPPER(student_id) = ? OR UPPER(user_code) = ? LIMIT 1");
 $adminCheck->execute(['9901', '9901']);
 if (!$adminCheck->fetch()) {
@@ -163,12 +159,12 @@ if (!$adminCheck->fetch()) {
 }
 
 /**
- * Wrapper using your existing config/smtp_mail.php -> sendSmtpOtp()
- * Recognizes boolean true OR success strings returned by sendSmtpOtp()
+ * Send OTP using config/smtp_mail.php -> sendSmtpOtp()
+ * Handles boolean, array (['status' => true]), and string return formats
  */
 function sendOtpVerificationEmail(string $toEmail, string $recipientName, string $otp, string $purpose, string &$errorOut = ''): bool {
     if (!function_exists('sendSmtpOtp')) {
-        $errorOut = 'config/smtp_mail.php was not loaded properly.';
+        $errorOut = 'config/smtp_mail.php was not found on the server.';
         return false;
     }
 
@@ -179,28 +175,33 @@ function sendOtpVerificationEmail(string $toEmail, string $recipientName, string
     }
 
     if (is_array($result)) {
-        if (!empty($result['success']) || ($result['status'] ?? '') === 'success') {
+        $status = $result['status'] ?? $result['success'] ?? $result['ok'] ?? null;
+        if ($status === true || $status === 1 || $status === 'success' || $status === 'ok') {
             return true;
         }
-        $errorOut = $result['message'] ?? $result['error'] ?? 'SMTP delivery failed.';
+        $msg = (string)($result['message'] ?? $result['error'] ?? '');
+        if ($msg !== '' && stripos($msg, 'has been sent') !== false) {
+            return true;
+        }
+        $errorOut = $msg !== '' ? $msg : 'SMTP email delivery failed.';
         return false;
     }
 
     if (is_string($result) && $result !== '') {
-        // Treat success strings like "A 6-digit OTP has been sent to..." as true
-        if (stripos($result, 'sent') !== false || stripos($result, 'success') !== false) {
+        if (stripos($result, 'has been sent') !== false || stripos($result, 'success') !== false) {
             return true;
         }
         $errorOut = $result;
         return false;
     }
 
-    $errorOut = 'Unable to send OTP via config/smtp_mail.php.';
+    $errorOut = 'Unable to send OTP via SMTP.';
     return false;
 }
 
 /**
- * Progressive smartphone-style lockout sequence (60s -> 5m -> 15m -> 60m)
+ * Smartphone-style progressive lockout duration in seconds:
+ * 60s (1 min) -> 300s (5 min) -> 900s (15 min) -> 3600s (60 min)
  */
 function getProgressiveLockSeconds(int $lockLevel): int {
     $sequence = [
@@ -222,7 +223,7 @@ function sendSecurityLockoutAlert(string $attemptedId, int $lockSeconds, int $lo
         @sendSmtpOtp(
             $adminGmail,
             'Tanveer Khandoker (Security Alert)',
-            "ALERT: ID {$attemptedId} locked for {$minutes} min (Level {$lockLevel})"
+            "ALERT: ID {$attemptedId} locked for {$minutes} min (Stage {$lockLevel})"
         );
     }
 }

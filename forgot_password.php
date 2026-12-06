@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['fp_step']    = 2;
                     $step = 2;
 
-                    $flashMsg = "Identity verified! A 6-digit password reset OTP has been emailed to {$matchedUser['email']}. Please check your Gmail Inbox (or Spam folder).";
+                    $flashMsg = "Identity verified! A 6-digit password reset OTP has been emailed to {$matchedUser['email']}. Please check your Inbox (or Spam folder).";
                 }
             }
         }
@@ -238,7 +238,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="POST">
             <div class="form-group">
                 <label>6-Digit Verification Code (OTP)</label>
-                <input type="text" name="otp_code" class="form-control" placeholder="Enter 6-digit OTP from your email" maxlength="6" required>
+                <input type="text" name="otp_code" class="form-control" placeholder="Enter 6-digit OTP from your email" maxlength="6" required autofocus>
             </div>
             <div class="form-group">
                 <label>New Password</label>
